@@ -14,6 +14,32 @@ Stack: **HTML + CSS + JavaScript** puro (PWA, sem framework) e
 
 ---
 
+## Repositórios e READMEs do projeto
+
+O sistema é dividido em partes que se conectam. Cada uma tem o seu README:
+
+| Parte | O que é | Repositório | README |
+|---|---|---|---|
+| Backend | API REST (Node.js, Express, Firebase), usada pelo PWA e pelo app | [saude-recife-backend](https://github.com/alvess29/saude-recife-backend) | [`README.md` do backend](https://github.com/alvess29/saude-recife-backend#readme) |
+| Frontend web (1ª entrega) | PWA em HTML, CSS e JavaScript | [saude-recife-frontend](https://github.com/alvess29/saude-recife-frontend) | [`README.md` (este)](README.md) |
+| App mobile (2ª entrega) | App React Native com Expo, para os três perfis | [saude-recife-app-mobile](https://github.com/alvess29/saude-recife-app-mobile) | [`app-mobile/README.md`](https://github.com/alvess29/saude-recife-app-mobile#readme) |
+
+Os dois front-ends consomem a mesma API e o mesmo projeto Firebase. Para o sistema funcionar, o backend precisa estar rodando.
+
+## Divisão de responsabilidades (front-end)
+
+Baseada nos roteiros de explicação de código das duas entregas.
+
+| Integrante | 1ª entrega (PWA) | 2ª entrega (app mobile) |
+|---|---|---|
+| **Pedro Roberto** | `js/api.js`: camada que fala com a API (token do Firebase, tratamento de erro, uma função por operação) | `src/utils/notificacoes.js`: lembrete local de consulta 1 hora antes, no app React Native |
+| **Taywan Francisco** | `sw.js`: service worker do PWA (cache network first, funcionamento básico offline) |
+
+O back-end tem equipe e README próprios: [saude-recife-backend](https://github.com/alvess29/saude-recife-backend#readme).
+
+
+---
+
 ## 1. Estrutura do projeto
 
 ```
@@ -39,9 +65,10 @@ frontend/
 | Lista de Horários Agrupada por Dia | `profissional.html`, seção "Meus horários cadastrados": um cartão por dia (data em destaque, dia da semana, faixa de horário, clínica e contagem de disponíveis/reservados), separados por mês que abre para mostrar os horários em botões compactos; horários livres têm um `×` para remover. Horários livres cujo início já passou somem da lista automaticamente (a tela se atualiza a cada minuto) |
 | Consulta de Clínicas e de Especialidades | `paciente.html`, aba "Clínicas e especialidades": clínicas ativas com endereço, telefone (link para ligar), e-mail, horário de funcionamento e especialidades, com busca por nome (ignora acentos) e filtro por especialidade; especialidades ativas com descrição e número de profissionais. O botão "Ver profissionais" leva à aba "Agendar consulta" já filtrada |
 | Consulta de Horários Disponíveis e Agendamento | `paciente.html` (só mostra horários de hoje em diante e que ainda não começaram). Os horários vêm em cartões por dia (data em destaque, faixa de horário, clínica e contagem, separados por mês) e, dentro do dia, agrupados por profissional e clínica; o primeiro dia abre por padrão e cada horário é um botão que pede confirmação antes de agendar |
-| Pré-triagem de Sintomas por IA | `paciente.html`, aba "Agendar consulta" &rarr; "Começar pré-triagem": chat que pergunta os sintomas e recomenda a especialidade |
+| Pré-triagem de Sintomas por IA | `paciente.html`, aba "Agendar consulta" &rarr; "Começar pré-triagem": chat que pergunta os sintomas e recomenda a especialidade. Ao abrir `paciente.html`, o front faz uma chamada leve a `/api/saude` para acordar o backend hospedado, que pode hibernar, e assim a primeira mensagem demora menos |
 | Cancelamento de Agendamento | `paciente.html`, aba "Meus agendamentos": mostra até quando o cancelamento é permitido; depois do prazo (24 horas antes da consulta) o botão Cancelar some e o paciente é orientado a falar com a clínica |
 | Pesquisa e manutencao pelo administrador | `admin.html`: campo de pesquisa em cada lista (clinicas, profissionais, especialidades, pacientes e agendamentos), edicao de profissional (inclusive criar o login depois do cadastro, informando e-mail e senha) botao de cancelar agendamento, exclusao de paciente e ocultacao automatica dos agendamentos com mais de 7 dias desde a consulta (opcao "Mostrar agendamentos antigos") |
+| Exclusão de horários em lote | `profissional.html` (seção "Meus horários cadastrados"): caixa em cada horário livre, seleção por dia, "Selecionar todos os horários livres" e "Excluir selecionados". `admin.html`, aba "Horários": mesma seleção para os horários de qualquer profissional, com filtro por profissional e por "Profissionais removidos" (horários que ficaram sem dono). Horários reservados nunca são apagados. Código compartilhado em `js/selecao-horarios.js` |
 | Gerenciamento de Agendamentos | abas "Meus agendamentos" / "Minha agenda" / "Agendamentos" (admin) |
 | Integracao Client-Server (API REST + JSON) | `js/api.js`, que consome as rotas do repositorio backend |
 | Interface Responsiva e Acessivel | CSS com foco visivel, alvos de toque >= 44px, layout fluido, `prefers-reduced-motion` |
@@ -90,7 +117,7 @@ ela cobre todos os requisitos da 1ª Entrega nos dois repositorios:
 3. Aba **Clinicas**: cadastre 1 clinica.
 4. Aba **Profissionais**: cadastre 1 profissional, marcando a especialidade e a clinica.
 5. Aba **Profissionais**: ao cadastrar, preencha tambem e-mail e senha provisoria para ja criar o login do profissional junto com o perfil.
-6. Saia (Sair) e entre com o e-mail/senha dessa conta em `index.html` — deve cair em `profissional.html`.
+6. Saia (Sair) e entre com o e-mail/senha dessa conta em `index.html`. Deve cair em `profissional.html`.
 7. Aba **Cadastrar horários**: no calendário, deixe marcado um dia daqui a 2 dias ou mais, para poder testar o cancelamento, que só é permitido até 24 horas antes (use **Desmarcar tudo** e clique só nesse dia, ou desmarque os outros um a um), defina um intervalo (ex.: 07:00 às 12:00) e clique em **Gerar horários para os dias marcados**. Em "Meus horários cadastrados", confirme que aparece um bloco por dia, que abre ao clicar na data, e que o `×` remove um horário livre.
 8. Saia e abra `cadastro.html` para criar um paciente novo.
 9. Como paciente, abra a aba **Clínicas e especialidades**: confira endereço, telefone, horário e especialidades da clínica, teste a busca por nome e o filtro por especialidade, e clique em **Ver profissionais**. Depois, em **Agendar consulta**, clique em **Começar pré-triagem** e descreva um sintoma relacionado à especialidade cadastrada (isso exige o `GEMINI_API_KEY` configurado no backend). Confirme que a IA recomenda a especialidade certa e que o botão "Ver horários de..." filtra a busca corretamente.
