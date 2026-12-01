@@ -1,5 +1,6 @@
 import { protegerPagina, mostrarAlerta, ocultarAlerta, formatarData, formatarDataHora, agruparPorDia, partesDaData, renderizarGruposPorDia, textoContagem } from './auth-guard.js';
 import { api } from './api.js';
+import { API_BASE_URL } from './firebase-config.js';
 
 let clinicas = [];
 let profissionais = [];
@@ -9,6 +10,7 @@ let mensagensTriagem = [];
 let triagemEncerrada = false;
 const diasAbertos = new Set();
 
+fetch(`${API_BASE_URL}/saude`).catch(() => {});
 iniciar();
 
 async function iniciar() {
