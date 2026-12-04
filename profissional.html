@@ -96,6 +96,12 @@
 
       <div class="cartao">
         <h3>Meus horários cadastrados</h3>
+        <div class="alerta" id="alerta-lista-horarios" role="alert"></div>
+        <div class="barra-selecao" id="barra-selecao" hidden>
+          <label class="opcao-lista"><input type="checkbox" id="selecionar-todos" /> Selecionar todos os horários livres</label>
+          <span class="barra-selecao-contador" id="contador-selecao"></span>
+          <button type="button" class="btn btn-perigo btn-pequeno" id="btn-excluir-selecionados" disabled>Excluir selecionados</button>
+        </div>
         <div id="lista-horarios-profissional"><p class="vazio">Carregando...</p></div>
       </div>
     </section>
@@ -132,6 +138,7 @@
       <span class="grupo-dia-seta" aria-hidden="true"></span>
     </summary>
     <div class="grupo-dia-corpo">
+      <label class="opcao-lista grupo-dia-selecionar"><input type="checkbox" data-acao="selecionar-dia" /> Selecionar todos os horários livres deste dia</label>
       <div class="grupo-dia-horarios" data-campo="horarios"></div>
     </div>
   </details>
@@ -139,6 +146,7 @@
 
 <template id="modelo-horario-chip">
   <div class="horario-chip">
+    <input type="checkbox" class="horario-chip-caixa" data-acao="selecionar" aria-label="Selecionar horário" />
     <span data-campo="hora"></span>
     <button type="button" class="horario-chip-remover" data-acao="remover">&times;</button>
   </div>

@@ -518,3 +518,30 @@ th { color: var(--cor-texto-suave); font-weight: 700; font-size: 0.82rem; text-t
   .item-lista { flex-direction: column; }
   .hero { padding: 2.2rem 1.4rem; }
 }
+
+.barra-selecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--cor-primaria-clara);
+  border-radius: var(--raio);
+}
+.barra-selecao[hidden] { display: none; }
+.barra-selecao .opcao-lista { margin-bottom: 0; color: var(--cor-primaria-escura); font-weight: 600; }
+.barra-selecao-contador { flex: 1 1 auto; color: var(--cor-texto-suave); font-size: 0.88rem; }
+.horario-chip-caixa,
+.opcao-lista input.horario-chip-caixa {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0 0.1rem 0 0;
+  accent-color: var(--cor-primaria);
+  cursor: pointer;
+}
+.grupo-dia-selecionar { margin-bottom: 0.75rem; }
+.grupo-dia-selecionar input { width: 18px; height: 18px; min-height: 0; accent-color: var(--cor-primaria); }
+.horario-chip-profissional { font-weight: 500; color: var(--cor-texto-suave); }
+.selo-orfao { background: var(--cor-perigo-fundo); color: var(--cor-perigo); }

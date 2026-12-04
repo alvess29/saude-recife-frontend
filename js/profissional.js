@@ -1,5 +1,6 @@
 import { protegerPagina, mostrarAlerta, ocultarAlerta, formatarData, formatarDataHora, agruparPorDia, partesDaData, renderizarGruposPorDia, textoContagem } from './auth-guard.js';
 import { api } from './api.js';
+import { criarSelecao, vincularBarra, mensagemConfirmacaoExclusao } from './selecao-horarios.js';
 
 let perfilAtual = null;
 let clinicas = [];
@@ -9,6 +10,8 @@ const diasDesmarcados = new Set();
 const diasAbertos = new Set();
 let primeiraListagem = true;
 let horariosCarregados = [];
+let idsLivresVisiveis = [];
+const selecao = criarSelecao();
 
 iniciar();
 
@@ -34,6 +37,7 @@ async function iniciar() {
   document.getElementById('btn-marcar-tudo').addEventListener('click', marcarTodosOsDias);
   document.getElementById('btn-desmarcar-tudo').addEventListener('click', desmarcarTodosOsDias);
   renderizarCalendario();
+  vincularBarra(selecao, { obterIds: () => idsLivresVisiveis, aoExcluir: excluirSelecionados });
 
   await carregarAgenda();
   await carregarHorarios();
@@ -261,6 +265,11 @@ function criarGrupoDia(horariosDoDia, data) {
   const listaHorarios = grupo.querySelector('[data-campo="horarios"]');
   horariosDoDia.forEach((horario) => listaHorarios.appendChild(criarChipHorario(horario)));
 
+  const idsLivresDoDia = horariosDoDia.filter((h) => h.status === 'disponivel').map((h) => h.id);
+  const caixaDia = grupo.querySelector('[data-acao="selecionar-dia"]');
+  if (idsLivresDoDia.length) selecao.registrarGrupo(caixaDia, idsLivresDoDia);
+  else caixaDia.closest('label').remove();
+
   detalhes.open = diasAbertos.has(data);
   detalhes.addEventListener('toggle', () => {
     if (detalhes.open) diasAbertos.add(data);
@@ -275,6 +284,7 @@ function criarChipHorario(horario) {
   const intervalo = `${horario.horaInicio} - ${horario.horaFim}`;
   const elemento = chip.querySelector('.horario-chip');
   const btnRemover = chip.querySelector('[data-acao="remover"]');
+  const caixa = chip.querySelector('[data-acao="selecionar"]');
 
   chip.querySelector('[data-campo="hora"]').textContent = intervalo;
 
@@ -282,7 +292,9 @@ function criarChipHorario(horario) {
     elemento.classList.add('horario-chip-reservado');
     elemento.title = 'Reservado por um paciente';
     btnRemover.remove();
+    caixa.remove();
   } else {
+    selecao.registrarCaixa(horario.id, caixa);
     btnRemover.setAttribute('aria-label', `Remover horário ${intervalo}`);
     btnRemover.title = 'Remover horário';
     btnRemover.addEventListener('click', () => removerHorario(horario.id));
@@ -298,9 +310,13 @@ function horarioJaPassou(horario) {
 function renderizarHorarios() {
   const container = document.getElementById('lista-horarios-profissional');
   const horarios = horariosCarregados.filter((h) => h.status === 'reservado' || !horarioJaPassou(h));
+  idsLivresVisiveis = horarios.filter((h) => h.status === 'disponivel').map((h) => h.id);
+  selecao.reiniciarRegistro();
+  selecao.manter(new Set(idsLivresVisiveis));
 
   if (!horarios.length) {
     container.innerHTML = '<div class="vazio"><strong>Nenhum horário cadastrado</strong>Use o formulário acima para abrir sua agenda.</div>';
+    selecao.sincronizar();
     return;
   }
 
@@ -310,6 +326,7 @@ function renderizarHorarios() {
 
   container.innerHTML = '';
   renderizarGruposPorDia(container, grupos, criarGrupoDia);
+  selecao.sincronizar();
 }
 
 async function carregarHorarios() {
@@ -335,5 +352,20 @@ async function removerHorario(id) {
     await carregarHorarios();
   } catch (erro) {
     alert(erro.message);
+  }
+}
+
+async function excluirSelecionados(ids) {
+  const alerta = document.getElementById('alerta-lista-horarios');
+  ocultarAlerta(alerta);
+  if (!ids.length || !confirm(mensagemConfirmacaoExclusao(ids.length))) return;
+
+  try {
+    const resposta = await api.removerDisponibilidadesEmLote({ ids });
+    selecao.limpar();
+    await carregarHorarios();
+    mostrarAlerta(alerta, resposta.mensagem, 'sucesso');
+  } catch (erro) {
+    mostrarAlerta(alerta, erro.message, 'erro');
   }
 }

@@ -1,4 +1,4 @@
-const CACHE = 'saude-recife-v15';
+const CACHE = 'saude-recife-v16';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

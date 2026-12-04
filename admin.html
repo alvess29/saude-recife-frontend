@@ -37,6 +37,7 @@
       <button class="aba-btn" data-aba="pacientes" role="tab">Pacientes</button>
       <button class="aba-btn" data-aba="administradores" role="tab">Administradores</button>
       <button class="aba-btn" data-aba="agendamentos" role="tab">Agendamentos</button>
+      <button class="aba-btn" data-aba="horarios" role="tab">Horários</button>
     </div>
 
     
@@ -249,6 +250,29 @@
       </div>
     </section>
 
+    <section class="painel-aba" id="painel-horarios">
+      <div class="alerta" id="alerta-horarios" role="alert"></div>
+      <div class="cartao">
+        <h3>Horários cadastrados</h3>
+        <p class="ajuda" style="color:var(--cor-texto-suave);font-size:0.9rem;margin-bottom:1rem;">
+          Marque os horários livres e exclua de uma vez. Horários já reservados nunca são apagados.
+          Use o filtro para ver só um profissional ou os horários de profissionais que foram excluídos.
+        </p>
+        <div class="campo">
+          <label for="filtro-horarios-profissional">Profissional</label>
+          <select id="filtro-horarios-profissional">
+            <option value="">Todos</option>
+            <option value="__removidos__">Profissionais removidos</option>
+          </select>
+        </div>
+        <div class="barra-selecao" id="barra-selecao" hidden>
+          <label class="opcao-lista"><input type="checkbox" id="selecionar-todos" /> Selecionar todos os horários livres</label>
+          <span class="barra-selecao-contador" id="contador-selecao"></span>
+          <button type="button" class="btn btn-perigo btn-pequeno" id="btn-excluir-selecionados" disabled>Excluir selecionados</button>
+        </div>
+        <div id="lista-horarios-admin"><p class="vazio">Carregando...</p></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -318,6 +342,39 @@
       <span class="selo" data-campo="selo"></span>
       <button class="btn btn-perigo btn-pequeno" data-acao="cancelar">Cancelar</button>
     </div>
+  </div>
+</template>
+
+<template id="modelo-dia-horarios">
+  <details class="grupo-dia">
+    <summary class="grupo-dia-cabecalho">
+      <div class="dia-data" aria-hidden="true">
+        <span class="dia-data-numero" data-campo="numero"></span>
+        <span class="dia-data-mes" data-campo="mes"></span>
+      </div>
+      <div class="grupo-dia-info">
+        <div class="grupo-dia-titulo">
+          <span data-campo="semana"></span> <span class="grupo-dia-data-completa" data-campo="dia"></span>
+        </div>
+        <div class="item-lista-meta" data-campo="detalhes"></div>
+      </div>
+      <div class="grupo-dia-resumo">
+        <span class="selo selo-disponivel" data-campo="disponiveis"></span>
+        <span class="selo selo-reservado" data-campo="reservados"></span>
+      </div>
+      <span class="grupo-dia-seta" aria-hidden="true"></span>
+    </summary>
+    <div class="grupo-dia-corpo">
+      <label class="opcao-lista grupo-dia-selecionar"><input type="checkbox" data-acao="selecionar-dia" /> Selecionar todos os horários livres deste dia</label>
+      <div class="grupo-dia-horarios" data-campo="horarios"></div>
+    </div>
+  </details>
+</template>
+
+<template id="modelo-horario-chip">
+  <div class="horario-chip">
+    <input type="checkbox" class="horario-chip-caixa" data-acao="selecionar" aria-label="Selecionar horário" />
+    <span data-campo="hora"></span>
   </div>
 </template>
 

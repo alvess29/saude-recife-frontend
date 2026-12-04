@@ -67,6 +67,7 @@ export const api = {
   criarDisponibilidadesEmLote: (dados) => chamar('/disponibilidades/lote', { metodo: 'POST', corpo: dados }),
   conversarTriagem: (mensagens) => chamar('/triagem', { metodo: 'POST', corpo: { mensagens } }),
   removerDisponibilidade: (id) => chamar(`/disponibilidades/${id}`, { metodo: 'DELETE' }),
+  removerDisponibilidadesEmLote: (dados) => chamar('/disponibilidades/remover-lote', { metodo: 'POST', corpo: dados }),
 
   
   listarAgendamentos: () => chamar('/agendamentos'),

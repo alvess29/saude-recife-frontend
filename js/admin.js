@@ -1,11 +1,17 @@
-import { protegerPagina, mostrarAlerta, ocultarAlerta, formatarDataHora } from './auth-guard.js';
+import { protegerPagina, mostrarAlerta, ocultarAlerta, formatarDataHora, formatarData, agruparPorDia, partesDaData, renderizarGruposPorDia, textoContagem } from './auth-guard.js';
 import { api } from './api.js';
+import { criarSelecao, vincularBarra, mensagemConfirmacaoExclusao } from './selecao-horarios.js';
 
 let clinicas = [];
 let profissionais = [];
 let especialidades = [];
 let pacientes = [];
 let agendamentos = [];
+let horarios = [];
+let idsLivresVisiveis = [];
+const diasAbertosHorarios = new Set();
+const selecao = criarSelecao();
+const FILTRO_PROFISSIONAIS_REMOVIDOS = '__removidos__';
 const DIAS_VISIVEIS_APOS_CONSULTA = 7;
 let pacienteEmEdicaoId = null;
 let profissionalEmEdicaoId = null;
@@ -39,11 +45,18 @@ async function iniciar() {
   document.getElementById('busca-agendamentos').addEventListener('input', renderizarAgendamentos);
   document.getElementById('mostrar-agendamentos-antigos').addEventListener('change', renderizarAgendamentos);
 
+  document.getElementById('filtro-horarios-profissional').addEventListener('change', () => {
+    selecao.limpar();
+    renderizarHorarios();
+  });
+  vincularBarra(selecao, { obterIds: () => idsLivresVisiveis, aoExcluir: excluirHorariosSelecionados });
+
   await carregarEspecialidades();
   await carregarClinicas();
   await carregarProfissionais();
   await carregarAgendamentos();
   await carregarPacientes();
+  await carregarHorarios();
 }
 
 function configurarAbas() {
@@ -54,6 +67,7 @@ function configurarAbas() {
       document.querySelectorAll('.painel-aba').forEach((p) => p.classList.remove('ativa'));
       botao.classList.add('ativa');
       document.getElementById(`painel-${botao.dataset.aba}`).classList.add('ativa');
+      if (botao.dataset.aba === 'horarios') carregarHorarios();
     });
   });
 }
@@ -656,5 +670,137 @@ function configurarBotaoStatus(item, ativo, { onDesativar, onAtivar }) {
   } else {
     botao.textContent = 'Desativar';
     botao.addEventListener('click', onDesativar);
+  }
+}
+
+function nomeDoProfissional(id) {
+  return profissionais.find((p) => p.id === id)?.nome || 'Profissional removido';
+}
+
+async function carregarHorarios() {
+  const alerta = document.getElementById('alerta-horarios');
+  try {
+    const [disponiveis, reservados] = await Promise.all([
+      api.listarDisponibilidades({ status: 'disponivel' }),
+      api.listarDisponibilidades({ status: 'reservado' }),
+    ]);
+    horarios = [...disponiveis, ...reservados].sort((a, b) => `${a.data}${a.horaInicio}`.localeCompare(`${b.data}${b.horaInicio}`));
+    atualizarFiltroProfissionaisDosHorarios();
+    renderizarHorarios();
+  } catch (erro) {
+    mostrarAlerta(alerta, erro.message, 'erro');
+  }
+}
+
+function atualizarFiltroProfissionaisDosHorarios() {
+  const select = document.getElementById('filtro-horarios-profissional');
+  const valorAtual = select.value;
+  const idsComHorario = new Set(horarios.map((h) => h.profissionalId));
+
+  select.length = 2;
+  profissionais
+    .filter((p) => idsComHorario.has(p.id))
+    .forEach((p) => select.append(new Option(p.nome, p.id)));
+  select.value = Array.from(select.options).some((o) => o.value === valorAtual) ? valorAtual : '';
+}
+
+function horariosFiltrados() {
+  const filtro = document.getElementById('filtro-horarios-profissional').value;
+  if (!filtro) return horarios;
+  if (filtro === FILTRO_PROFISSIONAIS_REMOVIDOS) {
+    const idsExistentes = new Set(profissionais.map((p) => p.id));
+    return horarios.filter((h) => !idsExistentes.has(h.profissionalId));
+  }
+  return horarios.filter((h) => h.profissionalId === filtro);
+}
+
+function renderizarHorarios() {
+  const container = document.getElementById('lista-horarios-admin');
+  const exibidos = horariosFiltrados();
+  idsLivresVisiveis = exibidos.filter((h) => h.status === 'disponivel').map((h) => h.id);
+  selecao.reiniciarRegistro();
+  selecao.manter(new Set(idsLivresVisiveis));
+
+  if (!exibidos.length) {
+    container.innerHTML = '<div class="vazio"><strong>Nenhum horário encontrado</strong>Troque o filtro de profissional para ver outros horários.</div>';
+    selecao.sincronizar();
+    return;
+  }
+
+  container.innerHTML = '';
+  renderizarGruposPorDia(container, agruparPorDia(exibidos), criarGrupoDiaAdmin);
+  selecao.sincronizar();
+}
+
+function criarGrupoDiaAdmin(horariosDoDia, data) {
+  const grupo = document.getElementById('modelo-dia-horarios').content.cloneNode(true);
+  const detalhes = grupo.querySelector('details');
+  const partes = partesDaData(data);
+  const disponiveis = horariosDoDia.filter((h) => h.status === 'disponivel');
+  const reservados = horariosDoDia.length - disponiveis.length;
+  const nomes = [...new Set(horariosDoDia.map((h) => nomeDoProfissional(h.profissionalId)))];
+
+  grupo.querySelector('[data-campo="numero"]').textContent = partes.dia;
+  grupo.querySelector('[data-campo="mes"]').textContent = partes.mesAbreviado;
+  grupo.querySelector('[data-campo="semana"]').textContent = partes.semana;
+  grupo.querySelector('[data-campo="dia"]').textContent = formatarData(data);
+  grupo.querySelector('[data-campo="detalhes"]').textContent = nomes.join(', ');
+
+  const seloDisponiveis = grupo.querySelector('[data-campo="disponiveis"]');
+  const seloReservados = grupo.querySelector('[data-campo="reservados"]');
+  if (disponiveis.length) seloDisponiveis.textContent = textoContagem(disponiveis.length, 'disponível', 'disponíveis');
+  else seloDisponiveis.remove();
+  if (reservados) seloReservados.textContent = textoContagem(reservados, 'reservado', 'reservados');
+  else seloReservados.remove();
+
+  const lista = grupo.querySelector('[data-campo="horarios"]');
+  horariosDoDia.forEach((horario) => lista.appendChild(criarChipHorarioAdmin(horario)));
+
+  const caixaDia = grupo.querySelector('[data-acao="selecionar-dia"]');
+  if (disponiveis.length) selecao.registrarGrupo(caixaDia, disponiveis.map((h) => h.id));
+  else caixaDia.closest('label').remove();
+
+  detalhes.open = diasAbertosHorarios.has(data);
+  detalhes.addEventListener('toggle', () => {
+    if (detalhes.open) diasAbertosHorarios.add(data);
+    else diasAbertosHorarios.delete(data);
+  });
+  return grupo;
+}
+
+function criarChipHorarioAdmin(horario) {
+  const chip = document.getElementById('modelo-horario-chip').content.cloneNode(true);
+  const elemento = chip.querySelector('.horario-chip');
+  const caixa = chip.querySelector('[data-acao="selecionar"]');
+  const texto = chip.querySelector('[data-campo="hora"]');
+
+  texto.textContent = `${horario.horaInicio} - ${horario.horaFim}`;
+  const nome = document.createElement('span');
+  nome.className = 'horario-chip-profissional';
+  nome.textContent = `· ${nomeDoProfissional(horario.profissionalId)}`;
+  texto.after(nome);
+
+  if (horario.status === 'reservado') {
+    elemento.classList.add('horario-chip-reservado');
+    elemento.title = 'Reservado por um paciente';
+    caixa.remove();
+  } else {
+    selecao.registrarCaixa(horario.id, caixa);
+  }
+  return chip;
+}
+
+async function excluirHorariosSelecionados(ids) {
+  const alerta = document.getElementById('alerta-horarios');
+  ocultarAlerta(alerta);
+  if (!ids.length || !confirm(mensagemConfirmacaoExclusao(ids.length))) return;
+
+  try {
+    const resposta = await api.removerDisponibilidadesEmLote({ ids });
+    selecao.limpar();
+    await carregarHorarios();
+    mostrarAlerta(alerta, resposta.mensagem, 'sucesso');
+  } catch (erro) {
+    mostrarAlerta(alerta, erro.message, 'erro');
   }
 }
